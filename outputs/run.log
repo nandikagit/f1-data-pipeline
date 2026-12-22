@@ -1,0 +1,49 @@
+2026-12-21 22:40:49,607 INFO  root: ── extract ──
+2026-12-21 22:40:49,607 INFO  f1pipeline.extract: Downloading https://github.com/f1db/f1db/releases/latest/download/f1db-csv.zip
+2026-12-21 22:40:50,223 INFO  f1pipeline.extract: Saved f1db-csv.zip (4521987 bytes, sha256 4507ecb6ccda…)
+2026-12-21 22:40:50,239 INFO  f1pipeline.extract: Unpacked 9 tables
+2026-12-21 22:40:50,239 INFO  root: extract finished in 0.6s
+2026-12-21 22:40:50,239 INFO  root: ── transform ──
+2026-12-21 22:40:50,368 INFO  f1pipeline.transform: raw_races: 1172 rows
+2026-12-21 22:40:50,642 INFO  f1pipeline.transform: raw_race_results: 27797 rows
+2026-12-21 22:40:50,672 INFO  f1pipeline.transform: raw_sprint_results: 612 rows
+2026-12-21 22:40:50,789 INFO  f1pipeline.transform: raw_pit_stops: 22867 rows
+2026-12-21 22:40:50,835 INFO  f1pipeline.transform: raw_drivers: 921 rows
+2026-12-21 22:40:50,847 INFO  f1pipeline.transform: raw_constructors: 187 rows
+2026-12-21 22:40:50,854 INFO  f1pipeline.transform: raw_circuits: 78 rows
+2026-12-21 22:40:50,874 INFO  f1pipeline.transform: raw_season_driver_standings: 1683 rows
+2026-12-21 22:40:50,887 INFO  f1pipeline.transform: raw_season_constructor_standings: 721 rows
+2026-12-21 22:40:51,106 INFO  f1pipeline.transform: dim_race: 1172 rows
+2026-12-21 22:40:51,107 INFO  f1pipeline.transform: fct_race_result: 27797 rows
+2026-12-21 22:40:51,108 INFO  f1pipeline.transform: fct_pit_stop: 22866 rows
+2026-12-21 22:40:51,109 INFO  f1pipeline.transform: mart_driver_season_points: 3268 rows
+2026-12-21 22:40:51,119 INFO  root: transform finished in 0.9s
+2026-12-21 22:40:51,120 INFO  root: ── quality ──
+2026-12-21 22:40:51,143 INFO  f1pipeline.quality: PASS race_id_unique
+2026-12-21 22:40:51,151 INFO  f1pipeline.quality: PASS one_result_per_car
+2026-12-21 22:40:51,153 INFO  f1pipeline.quality: PASS results_reference_races
+2026-12-21 22:40:51,156 INFO  f1pipeline.quality: PASS results_reference_drivers
+2026-12-21 22:40:51,159 INFO  f1pipeline.quality: PASS one_winner_per_race
+2026-12-21 22:40:51,160 INFO  f1pipeline.quality: PASS points_non_negative
+2026-12-21 22:40:51,161 INFO  f1pipeline.quality: PASS pit_times_plausible
+2026-12-21 22:40:51,164 INFO  f1pipeline.quality: PASS season_points_reconcile
+2026-12-21 22:40:51,168 INFO  f1pipeline.quality: PASS champions_reconcile
+2026-12-21 22:40:51,175 INFO  root: quality finished in 0.1s
+2026-12-21 22:40:51,175 INFO  root: ── analyze ──
+2026-12-21 22:40:51,204 INFO  f1pipeline.analyze: pole_to_win_by_decade: 8 rows
+2026-12-21 22:40:51,209 INFO  f1pipeline.analyze: positions_gained_by_grid: 20 rows
+2026-12-21 22:40:51,221 INFO  f1pipeline.analyze: team_dominance_by_season: 77 rows
+2026-12-21 22:40:51,225 INFO  f1pipeline.analyze: pit_lane_time_by_season: 33 rows
+2026-12-21 22:40:51,233 INFO  f1pipeline.analyze: latest_season_title_race: 69 rows
+2026-12-21 22:40:51,248 INFO  root: analyze finished in 0.1s
+2026-12-21 22:40:51,248 INFO  root: ── charts ──
+2026-12-21 22:40:51,435 INFO  f1pipeline.charts: chart pole_to_win_by_decade.png
+2026-12-21 22:40:51,605 INFO  f1pipeline.charts: chart positions_gained_by_grid.png
+2026-12-21 22:40:51,755 INFO  f1pipeline.charts: chart team_dominance_by_season.png
+2026-12-21 22:40:51,858 INFO  f1pipeline.charts: chart pit_lane_time_by_season.png
+2026-12-21 22:40:51,984 INFO  f1pipeline.charts: chart latest_season_title_race.png
+2026-12-21 22:40:51,984 INFO  root: charts finished in 0.7s
+
+real	0m3.513s
+user	0m2.592s
+sys	0m0.223s

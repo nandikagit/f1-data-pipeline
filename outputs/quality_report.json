@@ -1,0 +1,68 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "race_id_unique",
+      "description": "Every race appears once in dim_race",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "one_result_per_car",
+      "description": "No driver has two results in the same race for the same team, except 1950s shared drives and switched cars that did not start (DNS)",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "results_reference_races",
+      "description": "Every race result points at a known race",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "results_reference_drivers",
+      "description": "Every race result points at a known driver",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "one_winner_per_race",
+      "description": "Every race has exactly one winner (a shared car counts once)",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "points_non_negative",
+      "description": "No negative points",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "pit_times_plausible",
+      "description": "Every recorded pit stop has a positive pit-lane time",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "season_points_reconcile",
+      "description": "From 2010, each driver's race + sprint points equal the official season total",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    },
+    {
+      "name": "champions_reconcile",
+      "description": "From 2010, the driver with most rebuilt points is the official champion",
+      "failing_rows": 0,
+      "passed": true,
+      "sample": []
+    }
+  ]
+}
