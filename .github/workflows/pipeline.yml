@@ -29,3 +29,29 @@ jobs:
         with:
           name: outputs
           path: outputs/
+      - name: Collect dashboard files
+        run: |
+          mkdir -p _site/outputs
+          cp index.html _site/
+          cp -r outputs/tables outputs/summary.json _site/outputs/
+      - name: Package dashboard for GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # Publishes the dashboard with fresh data. Runs only if every check above passed.
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: run
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

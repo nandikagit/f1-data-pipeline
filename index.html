@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F1 data pipeline: interactive results</title>
+<meta name="description" content="Interactive charts from an end-to-end data pipeline over every Formula 1 race since 1950.">
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f4;--card:#fff;--ink:#191919;--muted:#5f625f;--grid:#e4e6e3;--accent:#3f5f45;--rest:#c3cbc4;--s1:#257de0;--s2:#f47230;--s3:#00b894}
+@media(prefers-color-scheme:dark){:root{--bg:#121312;--card:#1c1d1c;--ink:#f1f2f0;--muted:#a9ada9;--grid:#343634;--accent:#7fae88;--rest:#4b524c;--s1:#3987e5;--s2:#d95926;--s3:#199e70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:40px 16px 56px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.3;margin:0}
+p{margin:4px 0 0;color:var(--muted);max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+#stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin:24px 0 28px;padding:0}
+#stats div{display:flex;flex-direction:column-reverse}
+#stats dt{color:var(--muted);font-size:14px}#stats dd{margin:0;font-size:26px;font-weight:650}
+section{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:20px;margin:0 0 16px}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;font-size:15px}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--muted);border-radius:6px;padding:6px 8px;min-height:40px}
+input[type=range]{accent-color:var(--accent);width:220px;max-width:100%;min-height:40px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:14px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.plot{position:relative;margin-top:12px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y;border-radius:4px}
+svg:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg text{fill:var(--muted);font-size:12px}svg text.v{fill:var(--ink)}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:6px;padding:7px 10px;font-size:13px;line-height:1.45;white-space:pre;visibility:hidden}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--muted)}
+.scroll{overflow:auto;max-height:300px;margin-top:8px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:4px 18px 4px 0;border-bottom:1px solid var(--grid);white-space:nowrap}
+footer{color:var(--muted);font-size:14px;margin-top:24px}
+</style>
+</head>
+<body><main>
+<h1>Every Formula 1 race since 1950</h1>
+<p>Results from an end-to-end data pipeline. Hover, tap or use the arrow keys on any chart to read exact values. <a href="https://github.com/nandikagit/f1-data-pipeline">See the code on GitHub</a></p>
+<dl id="stats"></dl>
+<div id="charts"></div>
+<footer>Race data from <a href="https://github.com/f1db/f1db">F1DB</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</footer>
+</main>
+<script>
+const COLORS=['var(--s1)','var(--s2)','var(--s3)'], redraws=[];
+const el=(tag,attrs={},text)=>{const n=document.createElement(tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n};
+const svgEl=(tag,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n};
+// The pipeline's CSVs contain no quoted fields, so a plain split is enough.
+const parse=t=>{const[h,...r]=t.trim().split(/\r?\n/).map(l=>l.split(','));return r.map(c=>Object.fromEntries(h.map((k,i)=>[k,c[i]!==''&&!isNaN(c[i])?+c[i]:c[i]])))};
+const get=async p=>{const r=await fetch(p);if(!r.ok)throw Error(p+' returned '+r.status);return r};
+const csv=async n=>parse(await(await get(`outputs/tables/${n}.csv`)).text());
+
+function card(title,sub,rows){
+  const s=el('section');s.append(el('h2',{},title),el('p',{},sub));
+  const ctl=el('div',{class:'ctl'}),plot=el('div',{class:'plot'}),d=el('details'),w=el('div',{class:'scroll'}),t=el('table'),keys=Object.keys(rows[0]);
+  const hr=el('tr');keys.forEach(k=>hr.append(el('th',{scope:'col'},k.replaceAll('_',' '))));t.append(hr);
+  rows.forEach(r=>{const tr=el('tr');keys.forEach(k=>tr.append(el('td',{},r[k])));t.append(tr)});
+  w.append(t);d.append(el('summary',{},'Show data table'),w);s.append(ctl,plot,d);
+  document.getElementById('charts').append(s);return{ctl,plot,title};
+}
+/* o: n, label(i), xt(i)->tick text or null, y:[min,max,step], fmt, tip(i), and
+   bars:{v(i),color(i),show(i)} or lines:[{v:[],color,name}]; mark:{i,text}; xname */
+function chart(c,o){
+  const draw=()=>{
+    const W=c.plot.clientWidth,H=W<500?250:320,named=o.lines&&o.lines.length>1&&W>620;
+    const m={t:22,r:named?165:14,b:o.xname?44:28,l:42},pw=W-m.l-m.r,ph=H-m.t-m.b,[lo,hi,st]=o.y;
+    const Y=v=>m.t+ph*(hi-v)/(hi-lo),band=pw/o.n,X=i=>o.bars?m.l+band*(i+.5):m.l+8+(pw-16)*i/(o.n-1);
+    const s=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img',tabindex:0,'aria-label':c.title+'. Full values are in the data table below.'});
+    for(let v=lo;v<=hi+1e-9;v+=st){s.append(svgEl('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'var(--grid)'}),svgEl('text',{x:m.l-8,y:Y(v)+4,'text-anchor':'end'},o.fmt(v)))}
+    for(let i=0;i<o.n;i++){const t=o.xt(i,W);if(t!=null)s.append(svgEl('text',{x:X(i),y:H-m.b+18,'text-anchor':'middle'},t))}
+    if(o.xname)s.append(svgEl('text',{x:m.l+pw/2,y:H-4,'text-anchor':'middle'},o.xname));
+    if(o.mark){const x=X(o.mark.i);s.append(svgEl('line',{x1:x,x2:x,y1:m.t,y2:H-m.b,stroke:'var(--muted)','stroke-dasharray':'3 4'}),svgEl('text',{x,y:14,'text-anchor':'middle'},o.mark.text))}
+    const bars=[];
+    if(o.bars){
+      const bw=Math.min(64,Math.max(1.5,band-Math.max(2,band*.25)*(band<6?.5:1)));
+      for(let i=0;i<o.n;i++){
+        const v=o.bars.v(i),x=X(i)-bw/2,y0=Y(0),y1=Y(v),r=Math.min(4,bw/2,Math.abs(y1-y0)),k=v<0?-1:1;
+        const b=svgEl('path',{d:`M${x},${y0}V${y1+k*r}Q${x},${y1} ${x+r},${y1}H${x+bw-r}Q${x+bw},${y1} ${x+bw},${y1+k*r}V${y0}Z`,fill:o.bars.color(i)});
+        bars.push(b);s.append(b);
+        if(o.bars.show?.(i))s.append(svgEl('text',{class:'v',x:X(i),y:v<0?y1+15:y1-6,'text-anchor':'middle'},o.fmt(v)));
+      }
+      if(lo<0)s.append(svgEl('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:'var(--muted)'}));
+    }else{
+      const ends=[];
+      o.lines.forEach(l=>{
+        s.append(svgEl('path',{d:l.v.map((v,i)=>v==null?'':(i&&l.v[i-1]!=null?'L':'M')+X(i)+','+Y(v)).join(''),fill:'none',stroke:l.color,'stroke-width':2,'stroke-linejoin':'round'}));
+        if(named)ends.push({y:Y(l.v.at(-1)),l});
+      });
+      ends.sort((a,b)=>a.y-b.y).forEach((e,i)=>{if(i)e.y=Math.max(e.y,ends[i-1].y+15);s.append(svgEl('text',{class:'v',x:W-m.r+2,y:e.y+4},`${e.l.name} ${e.l.v.at(-1)}`))});
+    }
+    const hov=svgEl('g');s.append(hov);
+    const tip=el('div',{class:'tip'});let cur=-1;
+    const show=i=>{
+      cur=i;hov.replaceChildren();
+      if(o.bars)bars.forEach((b,j)=>b.setAttribute('opacity',j===i?1:.45));
+      else{hov.append(svgEl('line',{x1:X(i),x2:X(i),y1:m.t,y2:H-m.b,stroke:'var(--muted)'}));o.lines.forEach(l=>l.v[i]!=null&&hov.append(svgEl('circle',{cx:X(i),cy:Y(l.v[i]),r:5,fill:l.color,stroke:'var(--card)','stroke-width':2})))}
+      tip.textContent=o.tip(i);tip.style.visibility='visible';
+      const w=tip.offsetWidth,x=X(i)+12+w>W?X(i)-12-w:X(i)+12;tip.style.left=Math.max(0,Math.min(W-w,x))+'px';
+    };
+    const hide=()=>{cur=-1;hov.replaceChildren();bars.forEach(b=>b.removeAttribute('opacity'));tip.style.visibility='hidden'};
+    const at=e=>{const x=e.clientX-s.getBoundingClientRect().left,i=o.bars?Math.floor((x-m.l)/band):Math.round((x-m.l-8)/(pw-16)*(o.n-1));show(Math.max(0,Math.min(o.n-1,i)))};
+    s.addEventListener('pointermove',at);s.addEventListener('pointerdown',at);
+    s.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});s.addEventListener('blur',hide);
+    s.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();show(cur<0?(d>0?0:o.n-1):Math.max(0,Math.min(o.n-1,cur+d)))}else if(e.key==='Escape')hide()});
+    c.plot.replaceChildren(s,tip);
+  };
+  draw();redraws.push(draw);return draw;
+}
+const pct=v=>v+'%';
+async function main(){
+  const[sum,race,pole,grid,team,pit]=await Promise.all([get('outputs/summary.json').then(r=>r.json()),...['latest_season_title_race','pole_to_win_by_decade','positions_gained_by_grid','team_dominance_by_season','pit_lane_time_by_season'].map(csv)]);
+  for(const[k,l]of[['seasons','seasons'],['races','races'],['race_results','race results'],['pit_stops','pit stops'],['drivers','drivers']]){const d=el('div');d.append(el('dt',{},l),el('dd',{},sum[k].toLocaleString('en-US')));document.getElementById('stats').append(d)}
+
+  { // title race
+    const rounds=[...new Set(race.map(r=>r.round))],last=rounds.at(-1);
+    const names=race.filter(r=>r.round===last).sort((a,b)=>b.cumulative_points-a.cumulative_points).map(r=>r.driver_name);
+    const lines=names.map((name,i)=>({name,color:COLORS[i],v:rounds.map(q=>race.find(r=>r.round===q&&r.driver_name===name)?.cumulative_points??null)}));
+    const top=Math.ceil(Math.max(...race.map(r=>r.cumulative_points))/100)*100;
+    const c=card(`The ${race[0].year} title race`,'Cumulative points for the top three drivers, race and sprint points combined.',race);
+    c.ctl.className='legend';lines.forEach(l=>{const s=el('span');s.append(el('i',{style:'background:'+l.color}),l.name);c.ctl.append(s)});
+    chart(c,{n:rounds.length,lines,y:[0,top,100],fmt:String,xname:'Round',xt:(i,W)=>i%(W<500?4:2)?null:rounds[i],
+      tip:i=>`Round ${rounds[i]}\n`+lines.filter(l=>l.v[i]!=null).sort((a,b)=>b.v[i]-a.v[i]).map(l=>`${l.name}: ${l.v[i]}`).join('\n')});
+  }
+  { // team dominance
+    const c=card('Eras of dominance',"Share of each season's races won by its most successful team. Pick a team to see its years on top.",team);
+    const count={};team.forEach(r=>count[r.top_team]=(count[r.top_team]||0)+1);
+    const sel=el('select',{id:'team'});sel.append(el('option',{value:''},'All teams'));
+    Object.keys(count).sort((a,b)=>count[b]-count[a]||a.localeCompare(b)).forEach(t=>sel.append(el('option',{value:t},t)));
+    const out=el('span',{'aria-live':'polite'});c.ctl.append(el('label',{for:'team'},'Team'),sel,out);
+    const draw=chart(c,{n:team.length,y:[0,100,25],fmt:pct,xt:(i,W)=>team[i].year%(W<500?20:10)?null:team[i].year,
+      bars:{v:i=>team[i].win_share_pct,color:i=>!sel.value||team[i].top_team===sel.value?'var(--accent)':'var(--rest)'},
+      tip:i=>`${team[i].year}: ${team[i].top_team}\n${team[i].wins} of ${team[i].races} wins (${team[i].win_share_pct}%)`});
+    sel.onchange=()=>{const n=count[sel.value];out.textContent=n?`Most wins in ${n} season${n>1?'s':''}`:'';draw()};
+  }
+  { // grid
+    const c=card('Where you start shapes where you finish','Average places gained or lost from each grid slot, 2010 to present. Choose a starting slot.',grid);
+    const sl=el('input',{type:'range',id:'slot',min:1,max:grid.length,value:grid.length}),out=el('output',{for:'slot'});
+    c.ctl.append(el('label',{for:'slot'},'Grid slot'),sl,out);
+    const say=()=>{const g=grid[sl.value-1],v=g.avg_places_gained;out.textContent=`P${g.grid_position}: ${v<0?'loses':'gains'} ${Math.abs(v).toFixed(1)} places on average, ${g.not_classified_pct}% not classified`};
+    const vs=grid.map(g=>g.avg_places_gained);
+    const draw=chart(c,{n:grid.length,y:[Math.floor(Math.min(...vs)/2)*2,Math.ceil(Math.max(...vs)/2)*2,2],fmt:v=>(v>0?'+':'')+v,xname:'Starting grid position',xt:(i,W)=>W<500&&i%3?null:grid[i].grid_position,
+      bars:{v:i=>vs[i],color:i=>i===sl.value-1?'var(--accent)':'var(--rest)'},
+      tip:i=>`P${grid[i].grid_position}: ${vs[i]>0?'+':''}${vs[i]} places\n${grid[i].starts} starts\n${grid[i].not_classified_pct}% not classified`});
+    sl.oninput=()=>{say();draw()};say();
+  }
+  { // pole
+    const c=card('How often pole position wins','Share of races won by the driver starting on pole, by decade.',pole);
+    chart(c,{n:pole.length,y:[0,80,20],fmt:pct,xt:(i,W)=>W<500?`'${String(pole[i].decade).slice(2)}s`:pole[i].decade+'s',
+      bars:{v:i=>pole[i].pole_win_pct,color:()=>'var(--accent)',show:()=>c.plot.clientWidth>500},
+      tip:i=>`${pole[i].decade}s: ${pole[i].pole_win_pct}%\n${pole[i].pole_wins} wins from ${pole[i].races} races`});
+  }
+  { // pit lane
+    const c=card('Time in the pit lane','Median seconds from pit entry to exit, per stop. The axis starts at 15 seconds; stops over two minutes are excluded.',pit);
+    const i10=pit.findIndex(r=>r.year===2010);
+    chart(c,{n:pit.length,lines:[{v:pit.map(r=>r.median_pit_lane_seconds),color:'var(--accent)'}],y:[15,35,5],fmt:v=>v+'s',xt:(i,W)=>pit[i].year%(W<500?10:5)?null:pit[i].year,
+      mark:i10<0?null:{i:i10,text:'Refuelling banned'},tip:i=>`${pit[i].year}: ${pit[i].median_pit_lane_seconds}s\n${pit[i].stops} stops`});
+  }
+  let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;redraws.forEach(f=>f())}});
+}
+main().catch(e=>{document.getElementById('charts').append(el('p',{role:'alert'},`The data could not be loaded (${e.message}). If you opened this file directly, run "python -m http.server" in the project folder and visit http://localhost:8000.`))});
+</script>
+</body></html>

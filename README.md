@@ -1,6 +1,11 @@
 # F1 data pipeline
 
 ![pipeline](https://github.com/nandikagit/f1-data-pipeline/actions/workflows/pipeline.yml/badge.svg)
+[![Live demo](https://img.shields.io/badge/live_demo-open_dashboard-3f5f45)](https://nandikagit.github.io/f1-data-pipeline/)
+
+[![Interactive F1 dashboard: click to open](docs/dashboard.png)](https://nandikagit.github.io/f1-data-pipeline/)
+
+**[Open the interactive dashboard](https://nandikagit.github.io/f1-data-pipeline/)** to explore the results in your browser.
 
 An end-to-end data pipeline over every Formula 1 World Championship race since 1950: **77 seasons, 1,172 races, 27,797 race results and 22,866 pit stops**. It downloads the open [F1DB](https://github.com/f1db/f1db) dataset, models it into a small star schema in DuckDB, runs data-quality checks that stop the pipeline on failure, and produces the analyses and charts below.
 
@@ -52,7 +57,7 @@ When I first ran the checks, two of them failed on real history: in the 1950s tw
 
 **2. Tests** ([`tests/`](tests/)). 12 unit tests run against a hand-made two-race season small enough to check by eye, including tests that break the data on purpose (wrong standings, duplicate rows, two winners) and confirm the checks catch it. 6 more tests run against the real warehouse and compare it with well-known facts: Farina won the first race, Red Bull won 21 of 22 races in 2023, Verstappen scored 575 points that year, Hamilton had 105 wins by the end of 2024, and Schumacher and Hamilton have seven titles each.
 
-**3. CI** ([`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml)). GitHub Actions runs the unit tests, the full pipeline and the real-data tests on every push and every Monday, so new race results are picked up and checked automatically.
+**3. CI** ([`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml)). GitHub Actions runs the unit tests, the full pipeline and the real-data tests on every push and every Monday, so new race results are picked up and checked automatically. If everything passes, it then publishes the refreshed [dashboard](https://nandikagit.github.io/f1-data-pipeline/) to GitHub Pages.
 
 ## What the data shows
 
@@ -93,6 +98,7 @@ f1pipeline/
   charts.py       charts → PNG
 tests/            unit tests (fixture) + real-data tests
 outputs/          charts, tables, quality report, run log
+index.html        interactive dashboard (GitHub Pages), reads outputs/
 ```
 
 ## Data
