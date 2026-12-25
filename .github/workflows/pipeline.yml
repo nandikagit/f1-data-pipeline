@@ -56,7 +56,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # Commits refreshed charts, tables and README totals, only when the data changed.
+  # Commits refreshed charts and tables, only when the data changed.
   save:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: run
@@ -80,10 +80,9 @@ jobs:
             echo "No new race data"
             exit 0
           fi
-          python3 .github/scripts/update_readme.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add outputs README.md
+          git add outputs
           git commit -m "Refresh race data"
           git pull --rebase origin main
           git push origin HEAD:main

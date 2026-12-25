@@ -3,11 +3,9 @@
 ![pipeline](https://github.com/nandikagit/f1-data-pipeline/actions/workflows/pipeline.yml/badge.svg)
 [![Live demo](https://img.shields.io/badge/live_demo-open_dashboard-3f5f45)](https://nandikagit.github.io/f1-data-pipeline/)
 
-[![Interactive F1 dashboard: click to open](docs/dashboard.png)](https://nandikagit.github.io/f1-data-pipeline/)
-
 **[Open the interactive dashboard](https://nandikagit.github.io/f1-data-pipeline/)** to explore the results in your browser.
 
-An end-to-end data pipeline over every Formula 1 World Championship race since 1950: **77 seasons, 1,172 races, 27,797 race results and 22,866 pit stops**. It downloads the open [F1DB](https://github.com/f1db/f1db) dataset, models it into a small star schema in DuckDB, runs data-quality checks that stop the pipeline on failure, and produces the analyses and charts below.
+An end-to-end data pipeline over every Formula 1 World Championship race since 1950. It downloads the open [F1DB](https://github.com/f1db/f1db) dataset, models it into a small star schema in DuckDB, runs data-quality checks that stop the pipeline on failure, and produces analysis tables, charts and the dashboard.
 
 ```
 F1DB release (CSV zip)
@@ -58,33 +56,6 @@ When I first ran the checks, two of them failed on real history: in the 1950s tw
 **2. Tests** ([`tests/`](tests/)). 12 unit tests run against a hand-made two-race season small enough to check by eye, including tests that break the data on purpose (wrong standings, duplicate rows, two winners) and confirm the checks catch it. 6 more tests run against the real warehouse and compare it with well-known facts: Farina won the first race, Red Bull won 21 of 22 races in 2023, Verstappen scored 575 points that year, Hamilton had 105 wins by the end of 2024, and Schumacher and Hamilton have seven titles each.
 
 **3. CI** ([`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml)). GitHub Actions runs the unit tests, the full pipeline and the real-data tests on every push and every day, so new race results are picked up and checked automatically. If everything passes, it commits any changed outputs back to the repo and publishes the refreshed [dashboard](https://nandikagit.github.io/f1-data-pipeline/) to GitHub Pages.
-
-## What the data shows
-
-### Pole position matters more than ever
-The driver starting on pole wins **57% of races in the 2020s**, up from 28% in the 1980s.
-
-![Pole to win by decade](outputs/charts/pole_to_win_by_decade.png)
-
-### Where you start shapes where you finish
-Since 2010, cars starting at the back gain about 5 places on average, while the front rows lose about 1. Front-runners have nowhere to go but backwards; retirements push everyone else forwards.
-
-![Positions gained by grid slot](outputs/charts/positions_gained_by_grid.png)
-
-### Eras of dominance
-The most dominant seasons: Red Bull 2023 (21 of 22 wins), McLaren 1988 (15 of 16) and Mercedes 2016 (19 of 21).
-
-![Team dominance](outputs/charts/team_dominance_by_season.png)
-
-### Pit stops have got quicker
-Median time in the pit lane fell from about 31 seconds in the mid-1990s to about 24 seconds today. Stops over two minutes (red flags, repairs) are excluded.
-
-![Pit lane time](outputs/charts/pit_lane_time_by_season.png)
-
-### The latest title race
-Cumulative points for the top three in the most recent complete season in the dataset.
-
-![Title race](outputs/charts/latest_season_title_race.png)
 
 ## Project layout
 
