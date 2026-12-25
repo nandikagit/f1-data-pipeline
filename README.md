@@ -48,8 +48,8 @@ Each step also runs on its own: `python -m f1pipeline extract|transform|quality|
 | one_winner_per_race | Every race has exactly one winner (a shared car counts once) |
 | points_non_negative | No negative points |
 | pit_times_plausible | Every pit stop has a positive pit-lane time |
-| **season_points_reconcile** | For 2010–2026, every driver's points rebuilt from individual race and sprint results equal the official season total |
-| **champions_reconcile** | For 2010–2026, the driver with the most rebuilt points is the official champion |
+| **season_points_reconcile** | From 2010 on, every driver's points rebuilt from individual race and sprint results equal the official season total |
+| **champions_reconcile** | From 2010 on, the driver with the most rebuilt points is the official champion |
 
 The two reconciliations are the strongest proof: points are summed bottom-up from tens of thousands of rows and must match the published standings exactly.
 
@@ -57,7 +57,7 @@ When I first ran the checks, two of them failed on real history: in the 1950s tw
 
 **2. Tests** ([`tests/`](tests/)). 12 unit tests run against a hand-made two-race season small enough to check by eye, including tests that break the data on purpose (wrong standings, duplicate rows, two winners) and confirm the checks catch it. 6 more tests run against the real warehouse and compare it with well-known facts: Farina won the first race, Red Bull won 21 of 22 races in 2023, Verstappen scored 575 points that year, Hamilton had 105 wins by the end of 2024, and Schumacher and Hamilton have seven titles each.
 
-**3. CI** ([`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml)). GitHub Actions runs the unit tests, the full pipeline and the real-data tests on every push and every Monday, so new race results are picked up and checked automatically. If everything passes, it then publishes the refreshed [dashboard](https://nandikagit.github.io/f1-data-pipeline/) to GitHub Pages.
+**3. CI** ([`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml)). GitHub Actions runs the unit tests, the full pipeline and the real-data tests on every push and every day, so new race results are picked up and checked automatically. If everything passes, it commits any changed outputs back to the repo and publishes the refreshed [dashboard](https://nandikagit.github.io/f1-data-pipeline/) to GitHub Pages.
 
 ## What the data shows
 

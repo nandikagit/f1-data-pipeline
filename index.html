@@ -66,7 +66,7 @@ function chart(c,o){
   const draw=()=>{
     const W=c.plot.clientWidth,H=W<500?250:320,named=o.lines&&o.lines.length>1&&W>620;
     const m={t:22,r:named?165:14,b:o.xname?44:28,l:42},pw=W-m.l-m.r,ph=H-m.t-m.b,[lo,hi,st]=o.y;
-    const Y=v=>m.t+ph*(hi-v)/(hi-lo),band=pw/o.n,X=i=>o.bars?m.l+band*(i+.5):m.l+8+(pw-16)*i/(o.n-1);
+    const Y=v=>m.t+ph*(hi-v)/(hi-lo),band=pw/o.n,X=i=>o.bars?m.l+band*(i+.5):m.l+8+(pw-16)*i/Math.max(1,o.n-1);
     const s=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img',tabindex:0,'aria-label':c.title+'. Full values are in the data table below.'});
     for(let v=lo;v<=hi+1e-9;v+=st){s.append(svgEl('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'var(--grid)'}),svgEl('text',{x:m.l-8,y:Y(v)+4,'text-anchor':'end'},o.fmt(v)))}
     for(let i=0;i<o.n;i++){const t=o.xt(i,W);if(t!=null)s.append(svgEl('text',{x:X(i),y:H-m.b+18,'text-anchor':'middle'},t))}
@@ -85,6 +85,7 @@ function chart(c,o){
     }else{
       const ends=[];
       o.lines.forEach(l=>{
+        if(o.n===1&&l.v[0]!=null)s.append(svgEl('circle',{cx:X(0),cy:Y(l.v[0]),r:4,fill:l.color}));
         s.append(svgEl('path',{d:l.v.map((v,i)=>v==null?'':(i&&l.v[i-1]!=null?'L':'M')+X(i)+','+Y(v)).join(''),fill:'none',stroke:l.color,'stroke-width':2,'stroke-linejoin':'round'}));
         if(named)ends.push({y:Y(l.v.at(-1)),l});
       });
@@ -115,8 +116,10 @@ async function main(){
 
   { // title race
     const rounds=[...new Set(race.map(r=>r.round))],last=rounds.at(-1);
-    const names=race.filter(r=>r.round===last).sort((a,b)=>b.cumulative_points-a.cumulative_points).map(r=>r.driver_name);
-    const lines=names.map((name,i)=>({name,color:COLORS[i],v:rounds.map(q=>race.find(r=>r.round===q&&r.driver_name===name)?.cumulative_points??null)}));
+    // A driver who sits out a round has no row for it, so carry their last total forward.
+    const total=(name,q)=>race.filter(r=>r.driver_name===name&&r.round<=q).at(-1)?.cumulative_points??null;
+    const names=[...new Set(race.map(r=>r.driver_name))].sort((a,b)=>total(b,last)-total(a,last));
+    const lines=names.map((name,i)=>({name,color:COLORS[i],v:rounds.map(q=>total(name,q))}));
     const top=Math.ceil(Math.max(...race.map(r=>r.cumulative_points))/100)*100;
     const c=card(`The ${race[0].year} title race`,'Cumulative points for the top three drivers, race and sprint points combined.',race);
     c.ctl.className='legend';lines.forEach(l=>{const s=el('span');s.append(el('i',{style:'background:'+l.color}),l.name);c.ctl.append(s)});
